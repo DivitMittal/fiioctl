@@ -103,9 +103,7 @@ can be called supported yet.
 which it cannot speak to, and an adapter model, which nobody has tested. `--force`
 overrides that for experimentation.
 
-One caveat on the HID row: **only the KA15 has been confirmed on hardware**
-(`Device.verified`). The others are listed because the app's own tables give
-their report id and parameter ranges, not because anyone has tried them.
+One caveat on the HID row: **only the KA15 and BTR13 have been confirmed on hardware** (`Device.verified`), and the BTR13 answers only EQ commands over HID. The others are listed because the app's own tables give their report id and parameter ranges, not because anyone has tried them.
 
 ## Device selection
 
@@ -353,6 +351,47 @@ global gain  -7.0 dB
    4     500 Hz    -2.5 dB  Q 0.71  peak
    9   16000 Hz    +3.0 dB  Q 0.71  peak
 ```
+
+## BTR13 specifics
+
+Observed on a **FiiO BTR13** (`0a12:4007`, `bcdDevice` `0x1970`, serial
+`ABCDEF0123456789`) on macOS over USB-C in PC mode:
+
+| Property | Value | Source |
+|---|---|---|
+| USB ID | `0a12:4007` (`bcdDevice` `0x1970`) | observed |
+| HID interfaces | iface 2 (`0x000C` Consumer + `0xFFA0` report ID 2); iface 3 (`0xFF00` report ID 7, 65-byte IN/OUT) | observed |
+| Report ID | 7 (on usage page `0xFF00`) | observed |
+| Min command interval | 100 ms | bundle |
+| Write lengths | 33, 64, 65 and 66 bytes all accepted on iface 3 | observed |
+| Read length | 65-byte reads return `07 bb 0b ...` replies cleanly (descriptor reports 66 bytes with report ID) | observed |
+| EQ global gain range | −12 … +12 dB | bundle |
+| EQ global gain step | **0.1 dB** — `-0.4`, `-0.5`, `-1.0` all round-trip exactly (unlike KA15) | observed |
+| Band count | 10, read from cmd 24 | observed |
+| Band filters observed | `low-shelf` (band 0), `peak`, `high-shelf` (band 8) | observed |
+| Band round-trip | band 9 (`16000 Hz`, Q `0.71`, `peak`): `0.0 → +0.5 → 0.0` exact, no Q drift | observed |
+| Presets | jazz 0, pop 1, rock 2, dance 3, rb 4, classic 5, hiphop 6, USER1 7, USER2 8, USER3 9 | bundle + readback (`user1` = 7) |
+
+Read-only scan of commands `0..127` (skipping destructive `25`, `27`, `33`)
+answered **only**:
+
+- `cmd 21` (`peq-band`): 10 bands (0..9)
+- `cmd 22` (`eq-preset`): `07` (`user1`)
+- `cmd 23` (`eq-gain`): `ff fc` (`-0.4 dB`)
+- `cmd 24` (`eq-count`): `0a` (`10`)
+
+No reply from `cmd 1` (`volume-max`), `cmd 2` (`volume`), `cmd 4` (`filter`),
+`cmd 7` (`balance`), `cmd 8` (`volume-switch`), `cmd 11` (`firmware`), `cmd 26`
+(`eq-switch`), or `cmd 48` (`preset-name`).
+
+Not yet verified on hardware: `eq-save` (`cmd 25`) persistence across a power
+cycle, `eq-preset` switching writes, and the firmware version string (not
+exposed over HID).
+
+Note on HID interface selection: on macOS, `hid.enumerate()` returns interface 3
+(`0xFF00`) **before** interface 2 (`0xFFA0`), so selecting the last vendor page
+(`>= 0xFF00`) opens `0xFFA0`, which has no report ID 7. `_pick()` prefers
+`0xFF00` over other vendor-defined pages.
 
 ## The online EQ catalogue
 
