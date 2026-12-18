@@ -239,6 +239,20 @@ KA15 = Device(
     verified=True,
 )
 
+BTR13 = Device(
+    name="FIIO BTR13",
+    report_id=7,
+    interval=0.1,
+    gain_range=(-12.0, 12.0),
+    gain_step=0.1,  # confirmed on 0a12:4007 bcdDevice 0x1970: -0.4/-0.5/-1.0 round-trip exactly
+    caps=("eq", "peq"),
+    # Full read-only scan of commands 0..127 (skipping 25, 27, 33) on 0a12:4007
+    # bcdDevice 0x1970 answered only cmds 21, 22, 23 and 24.
+    unsupported=("volume", "volume-max", "volume-switch", "eq-switch", "firmware"),
+    cloud_id=31,
+    verified=True,
+)
+
 #: Devices the official app drives through its adapter factory (`R4e` in the
 #: bundle). Its frames match the shared HID command set, but no model has been
 #: tried yet, so these are refused unless forced.
@@ -265,7 +279,7 @@ DEVICES = {
     "FIIO KA17": Device(name="FIIO KA17", report_id=1, interval=0.2,
                         gain_range=(-12.0, 12.0),
                         caps=("eq", "peq", "volume", "filter", "balance"), cloud_id=108),
-    "FIIO BTR13": Device(name="FIIO BTR13", gain_range=(-12.0, 12.0), cloud_id=31),
+    "FIIO BTR13": BTR13,
     "FIIO BTR17": Device(name="FIIO BTR17", gain_range=(-12.0, 12.0), cloud_id=35),
     "FIIO K13 R2R": Device(name="FIIO K13 R2R", interval=0.2, gain_range=(-24.0, 12.0),
                            cloud_id=43),

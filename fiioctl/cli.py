@@ -127,11 +127,15 @@ def cmd_info(args):
             "renameable_slots": list(spec.name_slots),
         }
         if not args.dry_run:
+            if registry.supported(spec, "firmware"):
+                try:
+                    out["firmware"] = dac.get("firmware")
+                except FiioError as exc:
+                    out["warning"] = str(exc)
             try:
-                out["firmware"] = dac.get("firmware")
                 out["bands"] = dac.band_count()
             except FiioError as exc:
-                out["warning"] = str(exc)
+                out.setdefault("warning", str(exc))
         emit(out, args.json)
     return EXIT_OK
 
