@@ -214,6 +214,17 @@ def test_other_products_from_those_vendors_are_ignored(monkeypatch, ids):
     assert device.candidates() == []
 
 
+@pytest.mark.parametrize("pages, expected", [
+    ([0xFF00, 0x0C, 0xFFA0], 0xFF00),  # BTR13 order on macOS
+    ([0x0C, 0xFFA0, 0xFF00], 0xFF00),
+    ([0xFFA0, 0x0C], 0xFFA0),
+    ([0x0C], 0x0C),  # KA15 single consumer-control interface
+])
+def test_pick_prefers_ff00_over_other_vendor_pages(pages, expected):
+    infos = [{"usage_page": p, "interface_number": n} for n, p in enumerate(pages)]
+    assert device._pick(infos)["usage_page"] == expected
+
+
 # -- saving -------------------------------------------------------------------
 
 

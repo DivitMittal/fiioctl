@@ -119,9 +119,23 @@ def candidates():
 
 
 def _pick(infos):
-    """Prefer a vendor-defined usage page; that is the control interface."""
-    vendor = [i for i in infos if (i.get("usage_page") or 0) >= 0xFF00]
-    return (vendor or infos)[-1]
+    """Prefer usage page 0xFF00, then other vendor-defined pages.
+
+    Some models expose more than one vendor-defined collection (the BTR13
+    has 0xFFA0 alongside 0xFF00 on macOS, and only 0xFF00 carries FiiO's
+    control report ID), so taking the last >= 0xFF00 entry picks the wrong
+    endpoint whenever enumeration returns 0xFF00 first.
+    """
+    def rank(info):
+        page = info.get("usage_page") or 0
+        if page == 0xFF00:
+            return 2
+        if page >= 0xFF00:
+            return 1
+        return 0
+
+    best = max(rank(i) for i in infos)
+    return [i for i in infos if rank(i) == best][-1]
 
 
 class Dac:
